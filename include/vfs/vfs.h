@@ -33,6 +33,10 @@
 extern "C" {
 #endif
 
+#ifndef FD_SETSIZE
+#define FD_SETSIZE 8
+#endif
+
 /**
  * Maximum number of (global) file descriptors.
  */

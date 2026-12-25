@@ -84,7 +84,6 @@ extern "C" {
  */
 typedef int vfs_id_t;
 
-#if VFS_SUPPORT_SELECT
 /**
  * @brief VFS semaphore type for select()
  */
@@ -93,7 +92,6 @@ typedef struct
     bool is_sem_local;      /*!< type of "sem" is an os-hook semaphore when true, defined by socket driver otherwise */
     void *sem;              /*!< semaphore instance */
 } vfs_select_sem_t;
-#endif
 
 #if VFS_SUPPORT_DIR
 

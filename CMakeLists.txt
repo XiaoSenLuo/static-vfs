@@ -18,6 +18,7 @@ set(VFS_PATH_MAX 15 CACHE STRING "Maximum length of a path prefix (excluding ter
 option(VFS_SUPPORT_IO "Provide basic I/O functions" ON)
 option(VFS_SUPPORT_DIR "Provide directory related functions" ON)
 option(VFS_SUPPORT_SELECT "Provide select function" ON)
+option(VFS_SUPPORT_EVENTFD "Provide event fd function" ${VFS_SUPPORT_SELECT})
 # MinGW-w64 has no termios header; default to OFF there (a minimal fallback
 # struct is provided in the headers if the option is forced ON).
 if(WIN32 AND NOT CMAKE_CROSSCOMPILING)
@@ -44,11 +45,15 @@ option(VFS_OS_UNIX "Build the posix api os-hook reference implementation" ON)
 set(VFS_OS_FREERTOS_INCLUDE_DIR "" CACHE PATH "FreeRTOS include directory (falls back to stubs for type-checking)")
 set(VFS_OS_THREADX_INCLUDE_DIR "" CACHE PATH "ThreadX include directory (falls back to stubs for type-checking)")
 
-if(VFS_SYSCALL_ALIAS AND (WIN32 OR NOT CMAKE_C_COMPILER_ID MATCHES "GNU|Clang|AppleClang"))
+if(NOT VFS_SUPPORT_SELECT)
+    set(VFS_SUPPORT_EVENTFD OFF CACHE BOOL "" FORCE)
+endif()
+
+if(VFS_SYSCALL_ALIAS AND (WIN32 AND NOT CMAKE_C_COMPILER_ID MATCHES "GNU|Clang|AppleClang"))
     # Alias targets live in another translation unit of the same object set;
     # PE/COFF linkers and MSVC do not support that reliably.
     message(WARNING "static-vfs: VFS_SYSCALL_ALIAS needs GCC/Clang; using forwarder definitions instead")
-    set(VFS_SYSCALL_ALIAS OFF)
+    set(VFS_SYSCALL_ALIAS OFF CACHE BOOL "" FORCE)
 endif()
 
 # Kconfig-style dependencies
@@ -116,13 +121,26 @@ set(VFS_SOURCES
     src/vfs_calls.c
     src/vfs_err.c
     src/vfs_nullfs.c
-    src/vfs_eventfd.c
     src/vfs_semihost.c
 )
+set(VFS_HEADERS
+    include/vfs/vfs.h
+    include/vfs/vfs_err.h
+    include/vfs/vfs_null.h
+    include/vfs/vfs_ops.h
+    include/vfs/vfs_os_hook.h
+    include/vfs/vfs_semihost.h
+)
+
+set(VFS_EVENTFD_SOURCES src/vfs_eventfd.c)
+set(VFS_EVENTFD_HEADERS include/vfs/vfs_eventfd.h)
 
 add_library(vfs STATIC ${VFS_SOURCES})
 add_library(static-vfs::vfs ALIAS vfs)
 
+if(VFS_SUPPORT_EVENTFD)
+    target_sources(vfs PRIVATE ${VFS_EVENTFD_SOURCES})
+endif()
 target_compile_features(vfs PUBLIC c_std_99)
 set_target_properties(vfs PROPERTIES C_EXTENSIONS OFF)
 if(VFS_BUILD_POSITION_INDEPENDENT_CODE)
@@ -221,8 +239,11 @@ install(TARGETS vfs
     INCLUDES DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
 )
 
-install(DIRECTORY include/vfs/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/vfs FILES_MATCHING PATTERN "*.h")
+install(FILES ${VFS_HEADERS} DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/vfs)
 install(FILES "${CMAKE_CURRENT_BINARY_DIR}/include/vfs/vfs_config.h" DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/vfs)
+if(VFS_SUPPORT_EVENTFD)
+    install(FILES ${VFS_EVENTFD_HEADERS} DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/vfs)
+endif()
 if(VFS_OS_THREADX)
     install(FILES os/threadx/vfs_os_threadx.h DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/vfs)
 elseif(VFS_OS_FREERTOS)
