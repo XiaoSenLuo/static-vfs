@@ -1,0 +1,37 @@
+/*
+ * static-vfs: generated configuration.
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Values come from CMake cache variables of the same name. Consumers of the
+ * installed package get this header from include/vfs/, so a library built with
+ * one capacity is always consumed with matching constants.
+ */
+#ifndef VFS_CONFIG_H
+#define VFS_CONFIG_H
+
+#define VFS_MAX_COUNT                      (@VFS_MAX_COUNT@)
+#define VFS_PATH_MAX                       (@VFS_PATH_MAX@)
+
+/* Feature switches: 1 = enabled, 0 = disabled (use with #if). */
+#cmakedefine01 VFS_SUPPORT_IO
+#cmakedefine01 VFS_SUPPORT_DIR
+#cmakedefine01 VFS_SUPPORT_SELECT
+#cmakedefine01 VFS_SUPPORT_TERMIOS
+
+/* 1 when the toolchain provides a working <dirent.h>. */
+#cmakedefine01 VFS_HAVE_DIRENT_H
+
+/* 1 when a usable termios header exists (checked at configure time). */
+#cmakedefine01 VFS_HAVE_TERMIOS_SYS_H
+#cmakedefine01 VFS_HAVE_TERMIOS_ROOT_H
+
+#define VFS_SELECT_MAX_CONCURRENT          (@VFS_SELECT_MAX_CONCURRENT@)
+#define VFS_DIR_MAX                        (@VFS_DIR_MAX@)
+
+#define VFS_EVENTFD_MAX_FDS                (@VFS_EVENTFD_MAX_FDS@)
+#define VFS_EVENTFD_SELECT_ARGS_MAX        (@VFS_EVENTFD_SELECT_ARGS_MAX@)
+
+#define VFS_SEMIHOSTFS_MAX_MOUNT_POINTS    (@VFS_SEMIHOSTFS_MAX_MOUNT_POINTS@)
+#define VFS_SEMIHOSTFS_MAX_DIRS            (@VFS_SEMIHOSTFS_MAX_DIRS@)
+
+#endif /* VFS_CONFIG_H */
