@@ -38,8 +38,8 @@ BaseType_t xSemaphoreGive(SemaphoreHandle_t xSemaphore);
 BaseType_t xSemaphoreGiveFromISR(SemaphoreHandle_t xSemaphore, BaseType_t *pxHigherPriorityTaskWoken);
 void vSemaphoreDelete(SemaphoreHandle_t xSemaphore);
 
-#define taskENTER_CRITICAL(mux)  stub_port_enter_critical(mux)
-#define taskEXIT_CRITICAL(mux)   stub_port_exit_critical(mux)
+#define taskENTER_CRITICAL()  stub_port_enter_critical(NULL)
+#define taskEXIT_CRITICAL()   stub_port_exit_critical(NULL)
 void stub_port_enter_critical(portMUX_TYPE *mux);
 void stub_port_exit_critical(portMUX_TYPE *mux);
 
