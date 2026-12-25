@@ -148,21 +148,17 @@ static void fr_sem_give_from_isr(void *s, bool *hp_task_woken)
     *hp_task_woken = (woken == pdTRUE);
 }
 
-/* Works on ports where taskENTER_CRITICAL is usable from both task and
- * ISR context (e.g. ESP ports with portMUX). For Cortex-M ports replace
- * with a BASEPRI raise/get-key pair. One shared spinlock for all users. */
-static portMUX_TYPE s_vfs_spinlock = portMUX_INITIALIZER_UNLOCKED;
 
 static uintptr_t fr_irq_lock(void)
 {
-    taskENTER_CRITICAL(&s_vfs_spinlock);
+    taskENTER_CRITICAL();
     return 1;
 }
 
 static void fr_irq_unlock(uintptr_t key)
 {
     (void) key;
-    taskEXIT_CRITICAL(&s_vfs_spinlock);
+    taskEXIT_CRITICAL();
 }
 
 static bool fr_in_isr(void)
