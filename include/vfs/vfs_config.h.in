@@ -25,6 +25,15 @@
 #cmakedefine01 VFS_HAVE_TERMIOS_SYS_H
 #cmakedefine01 VFS_HAVE_TERMIOS_ROOT_H
 
+/* 1 when the toolchain provides <sys/reent.h> (newlib family). */
+#cmakedefine01 VFS_HAVE_SYS_REENT_H
+
+/* Libc syscall retarget (see src/vfs_calls.c). The library is static, so
+ * these are fixed at build time; consumers wanting different behavior must
+ * build a differently configured copy of the library. */
+#cmakedefine01 VFS_SYSCALL_RETARGET
+#cmakedefine01 VFS_SYSCALL_ALIAS
+
 #define VFS_SELECT_MAX_CONCURRENT          (@VFS_SELECT_MAX_CONCURRENT@)
 #define VFS_DIR_MAX                        (@VFS_DIR_MAX@)
 

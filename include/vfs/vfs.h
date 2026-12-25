@@ -9,7 +9,8 @@
  * - newlib reent/errno plumbing removed; plain errno is used
  * - directory streams are vfs_dir_t handles from a static pool instead of
  *   newlib DIR* (dd_vfs_idx was an Espressif libc extension)
- * - newlib syscall aliases removed; wire up your libc's syscall table yourself
+ * - newlib syscall aliases live in src/vfs_calls.c behind the
+ *   VFS_SYSCALL_RETARGET build option (vfs/vfs_calls.h)
  */
 #pragma once
 

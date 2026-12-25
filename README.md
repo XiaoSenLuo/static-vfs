@@ -87,7 +87,7 @@ backend styles port over directly:
 | `esp_vfs_register_fd_range` | `vfs_register_fd_range` | lwip-style socket stacks |
 | `esp_vfs_register_fs(base_path, &esp_vfs_fs_ops_t, flags, ctx)` | `vfs_register_fs(...)` | modular form; `VFS_FLAG_STATIC` = reference a `static const` ops (zero copy), otherwise deep-copy |
 | `esp_vfs_select / esp_vfs_select_triggered(_isr)` | `vfs_select / vfs_select_triggered(_isr)` | ISR variant takes `bool *woken` |
-| `open/close/read/write/...` (syscall face) | `vfs_open / vfs_close / vfs_read / vfs_write / ...` | no `_reent`; hook these into your libc syscall table yourself |
+| `open/close/read/write/...` (syscall face) | `vfs_open / vfs_close / vfs_read / vfs_write / ...` | no `_reent`; optionally retargeted onto the libc names, see [Libc syscall retarget](#libc-syscall-retarget) |
 | `opendir/readdir/...` | `vfs_opendir -> vfs_dir_t*`, `vfs_readdir(vfs_dir_t*)` | replaces newlib `DIR*` with `dd_vfs_idx` (Espressif libc extension); driver `opendir` now returns an opaque `void*` handle |
 | `eventfd()` | `vfs_eventfd()` | renamed to avoid clashing with host libc |
 | `esp_vfs_semihost_register` | `vfs_semihost_register` | ARM/RISC-V/Xtensa semihosting conventions preserved (`bkpt 0xAB`, `ebreak`, `break 1,14`) |
@@ -95,6 +95,57 @@ backend styles port over directly:
 
 Naming: `esp_*` → `vfs_*`, `ESP_*` → `VFS_*`, `esp_err_t` → `vfs_err_t`,
 `CONFIG_VFS_*` → CMake options baked into the generated `vfs_config.h`.
+
+## Libc syscall retarget
+
+ESP-IDF's `vfs_calls.c` maps libc syscall names (`_open_r`, `select`,
+`opendir`, ...) onto its VFS. static-vfs ports that layer as an option:
+
+```sh
+cmake -S . -B build-arm -G Ninja \
+    -DCMAKE_TOOLCHAIN_FILE=cmake/toolchain-arm-none-eabi.cmake \
+    -DVFS_SYSCALL_RETARGET=ON \
+    -DCMAKE_BUILD_TYPE=Release
+```
+
+With the option on, `src/vfs_calls.c` defines:
+
+- **newlib `_xxx_r` family** (`_open_r`, `_write_r`, `_lseek_r`, `_stat_r`,
+  ...) — thin forwarders that ignore their `struct _reent*` argument; the
+  errno set through plain `errno` lands in `__getreent()->_errno`, so
+  newlib's stdio (`printf`, `fopen`) routes into the VFS automatically.
+  Compiled when the toolchain provides `<sys/reent.h>` and `__NEWLIB__`.
+- **POSIX plain names** (`open`, `close`, `read`, `write`, `lseek`,
+  `fstat`, `fcntl`, `ioctl`, `fsync`, `pread`, `pwrite`, `select`, `stat`,
+  `link`, `unlink`, `rename`, `truncate`, `ftruncate`, `access`, `utime`,
+  `mkdir`, `rmdir`, the `opendir/readdir/...` family and the `tc*` termios
+  family) — for picolibc and other non-newlib libcs.
+
+Notes and caveats:
+
+- `VFS_SYSCALL_ALIAS=ON` switches the signature-compatible names from
+  forwarder functions to `__attribute__((alias("vfs_xxx")))` (the exact
+  mechanism ESP-IDF uses; declarations live in `src/vfs_calls_alias.inc`,
+  included from `src/vfs.c` because GCC/Clang require alias targets in the
+  same translation unit). GCC/Clang only; the build falls back to forwarders
+  elsewhere. `open`/`fcntl`/`ioctl` (variadic) and the `_xxx_r` family stay
+  forwarders in both modes.
+- The CMake package links with `-u vfs_include_syscalls_impl` so the
+  retarget object survives `--gc-sections` even before any symbol references
+  it (the same trick ESP-IDF uses).
+- On Windows hosts the layer skips the names mingw-w64/msvcrt declares
+  incompatibly (`read`, `write`, `stat`, `utime`, `mkdir`) and `select`
+  (ws2_32); the option is intended for embedded targets, and defaults to
+  OFF everywhere.
+- Heap and process syscalls (`_sbrk`, `_exit`, `_getpid`, `_kill`,
+  `environ`, ...) remain the application's responsibility.
+- While the option is on, do not also provide your own `_xxx_r` definitions
+  (duplicate symbols); keep the option off and write your own `syscalls.c`
+  against the `vfs_*` face instead.
+- The host test suite builds an explicitly configured copy of the layer
+  (`tests/` generates a variant `vfs_config.h` with the option forced on)
+  because a static library's behavior is fixed at build time; see
+  `tests/CMakeLists.txt`.
 
 ## os-hook contract
 
@@ -133,6 +184,8 @@ backends. Calling other APIs before `vfs_init()` returns
 | `VFS_MAX_COUNT` | 8 | max registered filesystems; size of every ops pool |
 | `VFS_PATH_MAX` | 15 | max path prefix length |
 | `VFS_SUPPORT_IO/DIR/SELECT/TERMIOS` | ON (termios OFF on MinGW) | feature switches, Kconfig-compatible |
+| `VFS_SYSCALL_RETARGET` | OFF | define libc syscall names (newlib `_xxx_r` + POSIX plain names) on top of the `vfs_*` face (`src/vfs_calls.c`) |
+| `VFS_SYSCALL_ALIAS` | OFF | retarget via `__attribute__((alias))` instead of forwarder functions (GCC/Clang only) |
 | `VFS_SELECT_MAX_CONCURRENT` | 1 | concurrent `vfs_select()` calls supported by the static pool (exhausted → `EAGAIN`) |
 | `VFS_DIR_MAX` | 8 | open directory streams |
 | `VFS_EVENTFD_MAX_FDS` | 5 | eventfds (`config->max_fds` is clamped to this) |
@@ -154,9 +207,9 @@ with the package, so consumers always match the built library.
   variable as in IDF); `vfs_select` clears it with a 0-timeout take on exit.
 - `nullfs` close now actually frees the fd slot (the IDF original ORed in
   `VFS_NULL_CLOSED == 0`, leaking slots silently).
-- Newlib syscall aliases (`_open_r`, `select`, ...) are not provided; wire
-  `vfs_open`/`vfs_read`/... into your libc's syscall table (e.g. a
-  `syscalls.c` implementing `_write_r` in terms of `vfs_write`).
+- Newlib syscall aliases are optional: enable `VFS_SYSCALL_RETARGET` (see
+  [Libc syscall retarget](#libc-syscall-retarget)) or keep it off and wire
+  `vfs_open`/`vfs_read`/... into your libc's syscall table yourself.
 - `errno` is the plain C library errno; there is no reent indirection.
 
 ## No-dynamic-memory guarantee

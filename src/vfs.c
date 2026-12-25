@@ -11,9 +11,8 @@
  *   fixed at compile time via vfs_config.h.
  * - No RTOS: locking, select semaphore and logging go through the
  *   vfs_os_hook_t table installed with vfs_os_install_hooks().
- * - No newlib reent: plain errno is used and the _open_r-style syscall
- *   aliases are not provided; hook vfs_open/vfs_read/... into your libc's
- *   syscall table instead.
+ * - No newlib reent: plain errno is used; the _open_r-style syscall
+ *   aliases live in vfs_calls.c behind the VFS_SYSCALL_RETARGET option.
  */
 
 #include <string.h>
@@ -1201,7 +1200,7 @@ int vfs_fcntl(int fd, int cmd, int arg)
     return ret;
 }
 
-int vfs_ioctl(int fd, int cmd, ...)
+int vfs_ioctl_valist(int fd, int cmd, va_list args)
 {
     const vfs_entry_t* vfs = get_vfs_for_fd(fd);
     const int local_fd = get_local_fd(vfs, fd);
@@ -1210,21 +1209,22 @@ int vfs_ioctl(int fd, int cmd, ...)
         return -1;
     }
 
-    va_list args;
-    va_start(args, cmd);
     if (vfs->vfs->ioctl == NULL) {
         errno = ENOSYS;
-        va_end(args);
         return -1;
     }
 
-    int ret;
     if (vfs->flags & VFS_FLAG_CONTEXT_PTR) {
-        ret = (*vfs->vfs->ioctl_p)(vfs->ctx, local_fd, cmd, args);
-    } else {
-        ret = (*vfs->vfs->ioctl)(local_fd, cmd, args);
+        return (*vfs->vfs->ioctl_p)(vfs->ctx, local_fd, cmd, args);
     }
+    return (*vfs->vfs->ioctl)(local_fd, cmd, args);
+}
 
+int vfs_ioctl(int fd, int cmd, ...)
+{
+    va_list args;
+    va_start(args, cmd);
+    const int ret = vfs_ioctl_valist(fd, cmd, args);
     va_end(args);
     return ret;
 }
@@ -1952,3 +1952,7 @@ int vfs_tcsendbreak(int fd, int duration)
     return ret;
 }
 #endif // VFS_SUPPORT_TERMIOS
+
+/* Libc syscall aliases (esp-idf style); self-gating, must follow the vfs_*
+ * definitions it aliases. */
+#include "vfs_calls_alias.inc"

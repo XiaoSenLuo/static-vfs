@@ -12,6 +12,7 @@
 
 #include <stdbool.h>
 #include <stddef.h>
+#include <stdarg.h>
 #include "vfs/vfs_config.h"
 #include "vfs/vfs_ops.h"
 
@@ -43,6 +44,12 @@ const vfs_entry_t *get_vfs_for_path(const char *path);
  * @return Pointer to the vfs_entry_t, or NULL if index is invalid/unregistered.
  */
 const vfs_entry_t *get_vfs_for_index(int index);
+
+/**
+ * ioctl dispatch on a va_list; the caller owns the va_list (i.e. must not
+ * have been va_end'ed and va_end remains the caller's responsibility).
+ */
+int vfs_ioctl_valist(int fd, int cmd, va_list args);
 
 #ifdef __cplusplus
 }

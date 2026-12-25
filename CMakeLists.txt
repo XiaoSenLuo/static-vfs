@@ -26,6 +26,9 @@ else()
     option(VFS_SUPPORT_TERMIOS "Provide termios.h functions" ON)
 endif()
 
+option(VFS_SYSCALL_RETARGET "Retarget libc syscall names (open/read/..., newlib _open_r/...) onto the VFS" OFF)
+option(VFS_SYSCALL_ALIAS "Define retargeted names with __attribute__((alias)) instead of forwarder functions (GCC/Clang only)" OFF)
+
 set(VFS_SELECT_MAX_CONCURRENT 1 CACHE STRING "Number of concurrent vfs_select() calls supported by the static pool")
 set(VFS_DIR_MAX 8 CACHE STRING "Maximum number of simultaneously open directory streams")
 set(VFS_EVENTFD_MAX_FDS 5 CACHE STRING "Maximum number of eventfds")
@@ -41,6 +44,13 @@ option(VFS_OS_THREADX "Build the ThreadX os-hook reference implementation" OFF)
 set(VFS_OS_FREERTOS_INCLUDE_DIR "" CACHE PATH "FreeRTOS include directory (falls back to stubs for type-checking)")
 set(VFS_OS_THREADX_INCLUDE_DIR "" CACHE PATH "ThreadX include directory (falls back to stubs for type-checking)")
 
+if(VFS_SYSCALL_ALIAS AND (WIN32 OR NOT CMAKE_C_COMPILER_ID MATCHES "GNU|Clang|AppleClang"))
+    # Alias targets live in another translation unit of the same object set;
+    # PE/COFF linkers and MSVC do not support that reliably.
+    message(WARNING "static-vfs: VFS_SYSCALL_ALIAS needs GCC/Clang; using forwarder definitions instead")
+    set(VFS_SYSCALL_ALIAS OFF)
+endif()
+
 # Kconfig-style dependencies
 if(NOT VFS_SUPPORT_IO)
     set(VFS_SUPPORT_DIR OFF)
@@ -50,9 +60,10 @@ endif()
 if(NOT VFS_SUPPORT_DIR AND VFS_SUPPORT_SELECT)
     message(STATUS "static-vfs: SELECT requires DIR support only via drivers; kept as configured")
 endif()
-
-configure_file("${CMAKE_CURRENT_SOURCE_DIR}/include/vfs/vfs_config.h.in"
-    "${CMAKE_CURRENT_BINARY_DIR}/include/vfs/vfs_config.h" @ONLY)
+if(VFS_SYSCALL_RETARGET AND NOT VFS_SUPPORT_IO)
+    message(STATUS "static-vfs: VFS_SYSCALL_RETARGET requires VFS_SUPPORT_IO; disabling")
+    set(VFS_SYSCALL_RETARGET OFF)
+endif()
 
 # Probe whether the toolchain's <dirent.h>/<termios.h> are actually usable:
 # bare-metal newlib (arm-none-eabi) ships headers that fail with #error or
@@ -84,8 +95,25 @@ int main(void) { struct termios t; return (int) t.c_iflag; }"
     endif()
 endif()
 
+# newlib-family toolchains ship <sys/reent.h>; MinGW/glibc do not. Gates the
+# _open_r/_write_r/... adapter layer in src/vfs_calls.c.
+check_c_source_compiles(
+    "#include <sys/reent.h>
+int main(void) { struct _reent *r = 0; (void) r; return 0; }"
+    VFS_HAVE_SYS_REENT_H)
+if(VFS_HAVE_SYS_REENT_H)
+    message(STATUS "static-vfs: <sys/reent.h> found - newlib _xxx_r retarget available")
+endif()
+
+# Generate the config header only after all probes above ran: they populate
+# cache variables the template consumes, and doing it earlier would emit
+# stale values on the first configure.
+configure_file("${CMAKE_CURRENT_SOURCE_DIR}/include/vfs/vfs_config.h.in"
+    "${CMAKE_CURRENT_BINARY_DIR}/include/vfs/vfs_config.h" @ONLY)
+
 set(VFS_SOURCES
     src/vfs.c
+    src/vfs_calls.c
     src/vfs_err.c
     src/vfs_nullfs.c
     src/vfs_eventfd.c
@@ -118,6 +146,12 @@ target_compile_options(vfs PRIVATE
 if(WIN32)
     # FD_ISSET/FD_SET come from winsock2 on MinGW; __WSAFDIsSet lives in ws2_32.
     target_link_libraries(vfs PUBLIC ws2_32)
+endif()
+
+if(VFS_SYSCALL_RETARGET AND CMAKE_C_COMPILER_ID MATCHES "GNU|Clang|AppleClang")
+    # Keep the syscall retarget object in the final link even when nothing
+    # references a syscall name directly (same trick esp-idf uses).
+    target_link_options(vfs PUBLIC "LINKER:-u,vfs_include_syscalls_impl")
 endif()
 
 if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang" AND NOT WIN32)
