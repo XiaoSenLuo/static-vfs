@@ -183,9 +183,7 @@ if(VFS_OS_THREADX AND CMAKE_CROSSCOMPILING)
     target_sources(vfs PRIVATE os/threadx/vfs_os_threadx.c)
     target_include_directories(vfs
         PUBLIC
-        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/os/threadx>
-        $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
     )
     if(NOT VFS_OS_THREADX_INCLUDE_DIR)
         target_include_directories(vfs PRIVATE
@@ -198,7 +196,6 @@ if(VFS_OS_FREERTOS AND CMAKE_CROSSCOMPILING)
     target_sources(vfs PRIVATE os/freertos/vfs_os_freertos.c)
     target_include_directories(vfs PUBLIC
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/os/freertos>
-        $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
     )
     if(NOT VFS_OS_FREERTOS_INCLUDE_DIR)
         # Type-check against minimal stubs (tests/rtos_stubs); this target
@@ -215,9 +212,7 @@ if(VFS_OS_UNIX AND NOT CMAKE_CROSSCOMPILING)
     target_link_libraries(vfs PUBLIC Threads::Threads)
     target_include_directories(vfs
         PUBLIC
-        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/os/posix>
-        $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
     )
 endif()
 
