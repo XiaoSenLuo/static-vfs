@@ -21,10 +21,10 @@
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <sys/time.h>
-#if VFS_SUPPORT_TERMIOS
-#if VFS_HAVE_TERMIOS_SYS_H
+#ifdef VFS_SUPPORT_TERMIOS
+#if defined(VFS_HAVE_TERMIOS_SYS_H)
 #include <sys/termios.h>
-#elif VFS_HAVE_TERMIOS_ROOT_H
+#elif defined(VFS_HAVE_TERMIOS_ROOT_H)
 #include <termios.h>
 #else
 /* No usable termios header (MinGW-w64, bare-metal newlib): provide a
@@ -39,7 +39,7 @@ struct termios {
 };
 #endif
 #endif
-#if VFS_SUPPORT_SELECT
+#ifdef VFS_SUPPORT_SELECT
 #if defined(__has_include)
 #if __has_include(<sys/select.h>)
 #include <sys/select.h>
@@ -56,7 +56,7 @@ struct termios {
 #include <sys/select.h>
 #endif
 #endif
-#if VFS_HAVE_DIRENT_H
+#ifdef VFS_HAVE_DIRENT_H
 #ifdef __clang__
 #include <sys/dirent.h>
 #else
@@ -93,7 +93,7 @@ typedef struct
     void *sem;              /*!< semaphore instance */
 } vfs_select_sem_t;
 
-#if VFS_SUPPORT_DIR
+#ifdef VFS_SUPPORT_DIR
 
 typedef           int  (*vfs_stat_ctx_op_t)      (void *ctx, const char *path, struct stat *st);                    /*!< stat with context pointer */
 typedef           int  (*vfs_stat_op_t)          (           const char *path, struct stat *st);                    /*!< stat without context pointer */
@@ -200,7 +200,7 @@ typedef struct {
 
 #endif // VFS_SUPPORT_DIR
 
-#if VFS_SUPPORT_TERMIOS
+#ifdef VFS_SUPPORT_TERMIOS
 
 typedef   int (*vfs_tcsetattr_ctx_op_t)   (void *ctx, int fd, int optional_actions, const struct termios *p); /*!< tcsetattr with context pointer */
 typedef   int (*vfs_tcsetattr_op_t)       (           int fd, int optional_actions, const struct termios *p); /*!< tcsetattr without context pointer */
@@ -253,7 +253,7 @@ typedef struct {
 
 #endif // VFS_SUPPORT_TERMIOS
 
-#if VFS_SUPPORT_SELECT
+#ifdef VFS_SUPPORT_SELECT
 
 typedef vfs_err_t  (*vfs_start_select_op_t)                (int nfds, fd_set *readfds, fd_set *writefds, fd_set *exceptfds, vfs_select_sem_t sem, void **end_select_args);
 typedef       int  (*vfs_socket_select_op_t)               (int nfds, fd_set *readfds, fd_set *writefds, fd_set *errorfds, struct timeval *timeout);
@@ -360,15 +360,15 @@ typedef struct {
         const vfs_fsync_op_t      fsync;    /*!< fsync without context pointer */
     };
 
-#if VFS_SUPPORT_DIR
+#ifdef VFS_SUPPORT_DIR
     const vfs_dir_ops_t *const dir;         /*!< pointer to the dir subcomponent */
 #endif
 
-#if VFS_SUPPORT_TERMIOS
+#ifdef VFS_SUPPORT_TERMIOS
     const vfs_termios_ops_t *const termios; /*!< pointer to the termios subcomponent */
 #endif
 
-#if VFS_SUPPORT_SELECT
+#ifdef VFS_SUPPORT_SELECT
     const vfs_select_ops_t *const select;   /*!< pointer to the select subcomponent */
 #endif
 

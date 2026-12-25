@@ -17,9 +17,9 @@
  * VFS_SYSCALL_ALIAS are both enabled and the compiler is GCC/Clang.
  */
 
-#if VFS_SYSCALL_RETARGET && VFS_SYSCALL_ALIAS && defined(__GNUC__)
+#if defined(VFS_SYSCALL_RETARGET) && defined(VFS_SYSCALL_ALIAS) && defined(__GNUC__)
 
-#if VFS_SUPPORT_DIR && !VFS_HAVE_DIRENT_H
+#if defined(VFS_SUPPORT_DIR) && !defined(VFS_HAVE_DIRENT_H)
 /* Bare-metal newlib provides no DIR; the vfs handle becomes the libc type. */
 typedef vfs_dir_t DIR;
 #endif
@@ -30,7 +30,7 @@ typedef vfs_dir_t DIR;
  * because we override the whole entry-point family. */
 #pragma GCC diagnostic ignored "-Wattribute-alias"
 
-#if VFS_SUPPORT_IO
+#ifdef VFS_SUPPORT_IO
 int close(int fd) __attribute__((alias("vfs_close")));
 #if !defined(_WIN32)
 /* see src/vfs_calls.c: mingw-w64 declares incompatible msvcrt variants */
@@ -44,12 +44,12 @@ int fstat(int fd, struct stat *st) __attribute__((alias("vfs_fstat")));
 int fsync(int fd) __attribute__((alias("vfs_fsync")));
 #endif // VFS_SUPPORT_IO
 
-#if VFS_SUPPORT_SELECT && !defined(_WIN32)
+#if defined(VFS_SUPPORT_SELECT) && !defined(_WIN32)
 int select(int nfds, fd_set *readfds, fd_set *writefds, fd_set *errorfds, struct timeval *timeout)
     __attribute__((alias("vfs_select")));
 #endif // VFS_SUPPORT_SELECT && !_WIN32
 
-#if VFS_SUPPORT_DIR
+#ifdef VFS_SUPPORT_DIR
 #if !defined(_WIN32)
 int stat(const char *path, struct stat *st) __attribute__((alias("vfs_stat")));
 #endif // !_WIN32
@@ -74,7 +74,7 @@ void rewinddir(DIR *pdir) __attribute__((alias("vfs_rewinddir")));
 int closedir(DIR *pdir) __attribute__((alias("vfs_closedir")));
 #endif // VFS_SUPPORT_DIR
 
-#if VFS_SUPPORT_TERMIOS
+#ifdef VFS_SUPPORT_TERMIOS
 int tcgetattr(int fd, struct termios *p) __attribute__((alias("vfs_tcgetattr")));
 int tcsetattr(int fd, int optional_actions, const struct termios *p) __attribute__((alias("vfs_tcsetattr")));
 int tcdrain(int fd) __attribute__((alias("vfs_tcdrain")));

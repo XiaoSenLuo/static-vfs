@@ -76,18 +76,21 @@ endif()
 # minimal `struct dirent` / `struct termios` fallbacks.
 include(CheckCSourceCompiles)
 set(CMAKE_REQUIRED_QUIET ON)
-check_c_source_compiles(
-    "#include <dirent.h>
+if(NOT DEFINED VFS_HAVE_DIRENT_H AND NOT DEFINED CACHE{VFS_HAVE_DIRENT_H})
+    check_c_source_compiles(
+        "#include <dirent.h>
 int main(void) { struct dirent d; d.d_name[0] = 0; return d.d_name[0]; }"
-    VFS_HAVE_DIRENT_H)
+        VFS_HAVE_DIRENT_H)
+endif()
 if(NOT VFS_HAVE_DIRENT_H)
     message(STATUS "static-vfs: <dirent.h> not usable - using built-in struct dirent")
 endif()
-
-check_c_source_compiles(
-    "#include <sys/termios.h>
+if(NOT DEFINED VFS_HAVE_TERMIOS_SYS_H AND NOT DEFINED CACHE{VFS_HAVE_DIRENT_H})
+    check_c_source_compiles(
+        "#include <sys/termios.h>
 int main(void) { struct termios t; return (int) t.c_iflag; }"
-    VFS_HAVE_TERMIOS_SYS_H)
+        VFS_HAVE_TERMIOS_SYS_H)
+endif()
 if(VFS_HAVE_TERMIOS_SYS_H)
     set(VFS_HAVE_TERMIOS_ROOT_H OFF)
 else()
@@ -102,10 +105,12 @@ endif()
 
 # newlib-family toolchains ship <sys/reent.h>; MinGW/glibc do not. Gates the
 # _open_r/_write_r/... adapter layer in src/vfs_calls.c.
-check_c_source_compiles(
-    "#include <sys/reent.h>
+if(NOT DEFINED VFS_HAVE_SYS_REENT_H AND NOT DEFINED CACHE{VFS_HAVE_SYS_REENT_H})
+    check_c_source_compiles(
+        "#include <sys/reent.h>
 int main(void) { struct _reent *r = 0; (void) r; return 0; }"
-    VFS_HAVE_SYS_REENT_H)
+        VFS_HAVE_SYS_REENT_H)
+endif()
 if(VFS_HAVE_SYS_REENT_H)
     message(STATUS "static-vfs: <sys/reent.h> found - newlib _xxx_r retarget available")
 endif()

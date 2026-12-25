@@ -126,7 +126,7 @@ typedef struct
         int (*fstat_p)(void* ctx, int fd, struct stat * st);                             /*!< fstat with context pointer */
         int (*fstat)(int fd, struct stat * st);                                          /*!< fstat without context pointer */
     };
-#if VFS_SUPPORT_DIR
+#ifdef VFS_SUPPORT_DIR
     union {
         int (*stat_p)(void* ctx, const char * path, struct stat * st);                   /*!< stat with context pointer */
         int (*stat)(const char * path, struct stat * st);                                /*!< stat without context pointer */
@@ -188,7 +188,7 @@ typedef struct
         int (*fsync_p)(void* ctx, int fd);                                               /*!< fsync with context pointer */
         int (*fsync)(int fd);                                                            /*!< fsync without context pointer */
     };
-#if VFS_SUPPORT_DIR
+#ifdef VFS_SUPPORT_DIR
     union {
         int (*access_p)(void* ctx, const char *path, int amode);                         /*!< access with context pointer */
         int (*access)(const char *path, int amode);                                      /*!< access without context pointer */
@@ -206,7 +206,7 @@ typedef struct
         int (*utime)(const char *path, const struct utimbuf *times);                     /*!< utime without context pointer */
     };
 #endif // VFS_SUPPORT_DIR
-#if VFS_SUPPORT_TERMIOS
+#ifdef VFS_SUPPORT_TERMIOS
     union {
         int (*tcsetattr_p)(void *ctx, int fd, int optional_actions, const struct termios *p); /*!< tcsetattr with context pointer */
         int (*tcsetattr)(int fd, int optional_actions, const struct termios *p);         /*!< tcsetattr without context pointer */
@@ -236,7 +236,7 @@ typedef struct
         int (*tcsendbreak)(int fd, int duration);                                        /*!< tcsendbreak without context pointer */
     };
 #endif // VFS_SUPPORT_TERMIOS
-#if VFS_SUPPORT_SELECT
+#ifdef VFS_SUPPORT_SELECT
     vfs_err_t (*start_select)(int nfds, fd_set *readfds, fd_set *writefds, fd_set *exceptfds, vfs_select_sem_t sem, void **end_select_args); /*!< start_select: set up I/O multiplexing for the given VFS */
     int (*socket_select)(int nfds, fd_set *readfds, fd_set *writefds, fd_set *errorfds, struct timeval *timeout); /*!< socket select; set only for the socket VFS */
     void (*stop_socket_select)(void *sem);    /*!< interrupt socket_select; set only for the socket driver */
@@ -346,7 +346,7 @@ int vfs_fsync(int fd);
 int vfs_ioctl(int fd, int cmd, ...);
 /**@}*/
 
-#if VFS_SUPPORT_SELECT
+#ifdef VFS_SUPPORT_SELECT
 /**
  * @brief Synchronous I/O multiplexing which implements the functionality of
  * POSIX select() across registered VFSes.
@@ -367,7 +367,7 @@ void vfs_select_triggered(vfs_select_sem_t sem);
 void vfs_select_triggered_isr(vfs_select_sem_t sem, bool *woken);
 #endif // VFS_SUPPORT_SELECT
 
-#if VFS_SUPPORT_DIR
+#ifdef VFS_SUPPORT_DIR
 int vfs_stat(const char * path, struct stat * st);
 int vfs_link(const char* n1, const char* n2);
 int vfs_unlink(const char *path);
@@ -387,7 +387,7 @@ void vfs_rewinddir(vfs_dir_t* pdir);
 int vfs_closedir(vfs_dir_t* pdir);
 #endif // VFS_SUPPORT_DIR
 
-#if VFS_SUPPORT_TERMIOS
+#ifdef VFS_SUPPORT_TERMIOS
 int vfs_tcgetattr(int fd, struct termios *p);
 int vfs_tcsetattr(int fd, int optional_actions, const struct termios *p);
 int vfs_tcdrain(int fd);

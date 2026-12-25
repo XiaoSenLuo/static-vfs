@@ -53,7 +53,7 @@ typedef struct {
     local_fd_t local_fd;
 } fd_table_t;
 
-#if VFS_SUPPORT_SELECT
+#ifdef VFS_SUPPORT_SELECT
 typedef struct {
     bool isset; // none or at least one bit is set in the following 3 fd sets
     fd_set readfds;
@@ -78,18 +78,18 @@ VFS_POOL_DECLARE(s_select, vfs_select_ctx_t, VFS_SELECT_MAX_CONCURRENT)
  * pool, so capacities of VFS_MAX_COUNT can never run out before the entry
  * table itself does. */
 VFS_POOL_DECLARE(s_fsops, vfs_fs_ops_t, VFS_MAX_COUNT)
-#if VFS_SUPPORT_DIR
+#ifdef VFS_SUPPORT_DIR
 VFS_POOL_DECLARE(s_dir, vfs_dir_ops_t, VFS_MAX_COUNT)
 #endif
-#if VFS_SUPPORT_TERMIOS
+#ifdef VFS_SUPPORT_TERMIOS
 VFS_POOL_DECLARE(s_termios, vfs_termios_ops_t, VFS_MAX_COUNT)
 #endif
-#if VFS_SUPPORT_SELECT
+#ifdef VFS_SUPPORT_SELECT
 VFS_POOL_DECLARE(s_selops, vfs_select_ops_t, VFS_MAX_COUNT)
 #endif
 
 /* Directory stream handles (replacement of newlib DIR with dd_vfs_idx). */
-#if VFS_SUPPORT_DIR
+#ifdef VFS_SUPPORT_DIR
 typedef struct {
     bool used;
     vfs_index_t vfs_index;
@@ -154,18 +154,18 @@ vfs_err_t vfs_init(void)
         s_fd_table[i] = FD_TABLE_ENTRY_UNUSED;
     }
 
-#if VFS_SUPPORT_SELECT
+#ifdef VFS_SUPPORT_SELECT
     VFS_POOL_INIT(s_select);
 #endif
     VFS_POOL_INIT(s_fsops);
-#if VFS_SUPPORT_DIR
+#ifdef VFS_SUPPORT_DIR
     VFS_POOL_INIT(s_dir);
     VFS_POOL_INIT(s_dirstream);
 #endif
-#if VFS_SUPPORT_TERMIOS
+#ifdef VFS_SUPPORT_TERMIOS
     VFS_POOL_INIT(s_termios);
 #endif
-#if VFS_SUPPORT_SELECT
+#ifdef VFS_SUPPORT_SELECT
     VFS_POOL_INIT(s_selops);
 #endif
 
@@ -194,15 +194,15 @@ static void vfs_free_fs_ops(vfs_fs_ops_t *vfs)
 {
     // We can afford to cast away the const qualifier here, because we know that
     // we allocated the struct from a pool and therefore it is safe.
-#if VFS_SUPPORT_DIR
+#ifdef VFS_SUPPORT_DIR
     s_dir_free((vfs_dir_ops_t *)vfs->dir);
 #endif
 
-#if VFS_SUPPORT_TERMIOS
+#ifdef VFS_SUPPORT_TERMIOS
     s_termios_free((vfs_termios_ops_t *)vfs->termios);
 #endif
 
-#if VFS_SUPPORT_SELECT
+#ifdef VFS_SUPPORT_SELECT
     s_selops_free((vfs_select_ops_t *)vfs->select);
 #endif
 
@@ -225,25 +225,25 @@ static void vfs_free_entry(vfs_entry_t *entry)
 }
 
 typedef struct {
-#if VFS_SUPPORT_DIR
+#ifdef VFS_SUPPORT_DIR
     vfs_dir_ops_t *dir;
 #endif
-#if VFS_SUPPORT_TERMIOS
+#ifdef VFS_SUPPORT_TERMIOS
     vfs_termios_ops_t *termios;
 #endif
-#if VFS_SUPPORT_SELECT
+#ifdef VFS_SUPPORT_SELECT
     vfs_select_ops_t *select;
 #endif
 } vfs_component_proxy_t;
 
 static void free_proxy_members(vfs_component_proxy_t *proxy) {
-#if VFS_SUPPORT_DIR
+#ifdef VFS_SUPPORT_DIR
     s_dir_free(proxy->dir);
 #endif
-#if VFS_SUPPORT_TERMIOS
+#ifdef VFS_SUPPORT_TERMIOS
     s_termios_free(proxy->termios);
 #endif
-#if VFS_SUPPORT_SELECT
+#ifdef VFS_SUPPORT_SELECT
     s_selops_free(proxy->select);
 #endif
 }
@@ -251,7 +251,7 @@ static void free_proxy_members(vfs_component_proxy_t *proxy) {
 static vfs_fs_ops_t *vfs_minify_vfs(const vfs_ops_t * const vfs, vfs_component_proxy_t proxy) {
     assert(vfs != NULL);
 
-#if VFS_SUPPORT_DIR
+#ifdef VFS_SUPPORT_DIR
     // If the dir functions are not implemented, we don't need to convert them
     if (proxy.dir != NULL) {
         vfs_dir_ops_t tmp = {
@@ -277,7 +277,7 @@ static vfs_fs_ops_t *vfs_minify_vfs(const vfs_ops_t * const vfs, vfs_component_p
     }
 #endif // VFS_SUPPORT_DIR
 
-#if VFS_SUPPORT_TERMIOS
+#ifdef VFS_SUPPORT_TERMIOS
     // If the termios functions are not implemented, we don't need to convert them
     if (proxy.termios != NULL) {
         vfs_termios_ops_t tmp = {
@@ -294,7 +294,7 @@ static vfs_fs_ops_t *vfs_minify_vfs(const vfs_ops_t * const vfs, vfs_component_p
     }
 #endif // VFS_SUPPORT_TERMIOS
 
-#if VFS_SUPPORT_SELECT
+#ifdef VFS_SUPPORT_SELECT
     // If the select functions are not implemented, we don't need to convert them
     if (proxy.select != NULL) {
         vfs_select_ops_t tmp = {
@@ -322,13 +322,13 @@ static vfs_fs_ops_t *vfs_minify_vfs(const vfs_ops_t * const vfs, vfs_component_p
         .fcntl = vfs->fcntl,
         .ioctl = vfs->ioctl,
         .fsync = vfs->fsync,
-#if VFS_SUPPORT_DIR
+#ifdef VFS_SUPPORT_DIR
         .dir = proxy.dir,
 #endif
-#if VFS_SUPPORT_TERMIOS
+#ifdef VFS_SUPPORT_TERMIOS
         .termios = proxy.termios,
 #endif
-#if VFS_SUPPORT_SELECT
+#ifdef VFS_SUPPORT_SELECT
         .select = proxy.select,
 #endif
     };
@@ -348,7 +348,7 @@ static vfs_fs_ops_t *vfs_minify_vfs(const vfs_ops_t * const vfs, vfs_component_p
 static vfs_fs_ops_t* vfs_duplicate_fs_ops(const vfs_fs_ops_t *orig) {
     vfs_component_proxy_t proxy = {};
 
-#if VFS_SUPPORT_DIR
+#ifdef VFS_SUPPORT_DIR
     if (orig->dir != NULL) {
         proxy.dir = s_dir_alloc();
         if (proxy.dir == NULL) {
@@ -358,7 +358,7 @@ static vfs_fs_ops_t* vfs_duplicate_fs_ops(const vfs_fs_ops_t *orig) {
     }
 #endif
 
-#if VFS_SUPPORT_TERMIOS
+#ifdef VFS_SUPPORT_TERMIOS
     if (orig->termios != NULL) {
         proxy.termios = s_termios_alloc();
         if (proxy.termios == NULL) {
@@ -368,7 +368,7 @@ static vfs_fs_ops_t* vfs_duplicate_fs_ops(const vfs_fs_ops_t *orig) {
     }
 #endif
 
-#if VFS_SUPPORT_SELECT
+#ifdef VFS_SUPPORT_SELECT
     if (orig->select != NULL) {
         proxy.select = s_selops_alloc();
         if (proxy.select == NULL) {
@@ -391,13 +391,13 @@ static vfs_fs_ops_t* vfs_duplicate_fs_ops(const vfs_fs_ops_t *orig) {
         .fcntl = orig->fcntl,
         .ioctl = orig->ioctl,
         .fsync = orig->fsync,
-#if VFS_SUPPORT_DIR
+#ifdef VFS_SUPPORT_DIR
         .dir = proxy.dir,
 #endif
-#if VFS_SUPPORT_TERMIOS
+#ifdef VFS_SUPPORT_TERMIOS
         .termios = proxy.termios,
 #endif
-#if VFS_SUPPORT_SELECT
+#ifdef VFS_SUPPORT_SELECT
         .select = proxy.select,
 #endif
     };
@@ -429,7 +429,7 @@ static vfs_err_t vfs_make_fs_ops(const vfs_ops_t *vfs, vfs_fs_ops_t **min) {
 
     vfs_component_proxy_t proxy = {};
 
-#if VFS_SUPPORT_DIR
+#ifdef VFS_SUPPORT_DIR
     const bool skip_dir =
         vfs->stat == NULL &&
         vfs->link == NULL &&
@@ -456,7 +456,7 @@ static vfs_err_t vfs_make_fs_ops(const vfs_ops_t *vfs, vfs_fs_ops_t **min) {
     }
 #endif
 
-#if VFS_SUPPORT_TERMIOS
+#ifdef VFS_SUPPORT_TERMIOS
     const bool skip_termios =
         vfs->tcsetattr == NULL &&
         vfs->tcgetattr == NULL &&
@@ -474,7 +474,7 @@ static vfs_err_t vfs_make_fs_ops(const vfs_ops_t *vfs, vfs_fs_ops_t **min) {
     }
 #endif
 
-#if VFS_SUPPORT_SELECT
+#ifdef VFS_SUPPORT_SELECT
     const bool skip_select =
         vfs->start_select == NULL &&
         vfs->socket_select == NULL &&
@@ -1242,7 +1242,7 @@ int vfs_fsync(int fd)
     return ret;
 }
 
-#if VFS_SUPPORT_DIR
+#ifdef VFS_SUPPORT_DIR
 
 int vfs_stat(const char * path, struct stat * st)
 {
@@ -1514,7 +1514,7 @@ int vfs_ftruncate(int fd, off_t length)
 
 #endif // VFS_SUPPORT_DIR
 
-#if VFS_SUPPORT_SELECT
+#ifdef VFS_SUPPORT_SELECT
 
 static void call_end_selects(int end_index, const vfs_select_ctx_t *select_ctx)
 {
@@ -1859,7 +1859,7 @@ void vfs_select_triggered_isr(vfs_select_sem_t sem, bool *woken)
 
 #endif // VFS_SUPPORT_SELECT
 
-#if VFS_SUPPORT_TERMIOS
+#ifdef VFS_SUPPORT_TERMIOS
 
 int vfs_tcgetattr(int fd, struct termios *p)
 {

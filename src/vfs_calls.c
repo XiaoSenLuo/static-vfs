@@ -45,20 +45,20 @@ void vfs_include_syscalls_impl(void)
 {
 }
 
-#if VFS_SYSCALL_RETARGET
+#if defined(VFS_SYSCALL_RETARGET)
 
-#if VFS_SUPPORT_DIR && !VFS_HAVE_DIRENT_H
+#if defined(VFS_SUPPORT_DIR) && !defined(VFS_HAVE_DIRENT_H)
 /* Bare-metal newlib provides no DIR; the vfs handle becomes the libc type. */
 typedef vfs_dir_t DIR;
 #endif
 
-#if !VFS_SYSCALL_ALIAS
+#if !defined(VFS_SYSCALL_ALIAS)
 
 /*
  * Strong forwarder definitions (default): portable to any compiler/ABI.
  */
 
-#if VFS_SUPPORT_IO
+#ifdef VFS_SUPPORT_IO
 int close(int fd)
 {
     return vfs_close(fd);
@@ -105,7 +105,7 @@ int fsync(int fd)
 }
 #endif // VFS_SUPPORT_IO
 
-#if VFS_SUPPORT_SELECT && !defined(_WIN32)
+#if defined(VFS_SUPPORT_SELECT) && !defined(_WIN32)
 /* Skip plain select() on Windows hosts: it would clash with the ws2_32
  * import of the same name. */
 int select(int nfds, fd_set *readfds, fd_set *writefds, fd_set *errorfds, struct timeval *timeout)
@@ -114,7 +114,7 @@ int select(int nfds, fd_set *readfds, fd_set *writefds, fd_set *errorfds, struct
 }
 #endif // VFS_SUPPORT_SELECT && !_WIN32
 
-#if VFS_SUPPORT_DIR
+#ifdef VFS_SUPPORT_DIR
 #if !defined(_WIN32)
 /* stat is an inline function in mingw-w64's <sys/stat.h>; skip it there. */
 int stat(const char *path, struct stat *st)
@@ -208,7 +208,7 @@ int closedir(DIR *pdir)
 }
 #endif // VFS_SUPPORT_DIR
 
-#if VFS_SUPPORT_TERMIOS
+#ifdef VFS_SUPPORT_TERMIOS
 int tcgetattr(int fd, struct termios *p)
 {
     return vfs_tcgetattr(fd, p);
@@ -252,7 +252,7 @@ int tcsendbreak(int fd, int duration)
  * (variadic open/fcntl, va_list-carrying ioctl), so no alias is possible.
  */
 
-#if VFS_SUPPORT_IO
+#ifdef VFS_SUPPORT_IO
 int open(const char *path, int flags, ...)
 {
     /* Mirrors newlib's open(): mode is extracted unconditionally; drivers
@@ -288,7 +288,7 @@ int ioctl(int fd, int cmd, ...)
  * _write_r, ...) call these; errno set through the plain errno macro by the
  * core ends up in __getreent()->_errno, so the reent argument is ignored.
  */
-#if VFS_HAVE_SYS_REENT_H
+#if defined(VFS_HAVE_SYS_REENT_H)
 #include <sys/reent.h>
 #if defined(__NEWLIB__) || defined(_NEWLIB_VERSION)
 
@@ -334,7 +334,7 @@ int _fstat_r(struct _reent *r, int fd, struct stat *st)
     return vfs_fstat(fd, st);
 }
 
-#if VFS_SUPPORT_DIR
+#ifdef VFS_SUPPORT_DIR
 int _stat_r(struct _reent *r, const char *path, struct stat *st)
 {
     (void) r;

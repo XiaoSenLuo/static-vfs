@@ -58,14 +58,14 @@ static ssize_t vfs_null_pwrite(int fd, const void *data, size_t size, off_t offs
 static int vfs_null_open(const char* path, int flags, int mode);
 static int vfs_null_close(int fd);
 static int vfs_null_fstat(int fd, struct stat *st);
-#if VFS_SUPPORT_DIR
+#ifdef VFS_SUPPORT_DIR
 static int vfs_null_stat(const char* path, struct stat *st);
 #endif // VFS_SUPPORT_DIR
 static int vfs_null_fcntl(int fd, int cmd, int arg);
 static int vfs_null_ioctl(int fd, int cmd, va_list args);
 static int vfs_null_fsync(int fd);
 
-#if VFS_SUPPORT_DIR
+#ifdef VFS_SUPPORT_DIR
 static const vfs_dir_ops_t s_vfs_null_dir = {
     .stat = &vfs_null_stat,
 };
@@ -83,7 +83,7 @@ static const vfs_fs_ops_t s_vfs_null = {
     .fcntl = &vfs_null_fcntl,
     .ioctl = &vfs_null_ioctl,
     .fsync = &vfs_null_fsync,
-#if VFS_SUPPORT_DIR
+#ifdef VFS_SUPPORT_DIR
     .dir = &s_vfs_null_dir,
 #endif // VFS_SUPPORT_DIR
 };
@@ -252,7 +252,7 @@ static int vfs_null_fstat(int fd, struct stat *st)
     return 0;
 }
 
-#if VFS_SUPPORT_DIR
+#ifdef VFS_SUPPORT_DIR
 
 static int vfs_null_stat(const char* path, struct stat *st)
 {

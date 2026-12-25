@@ -34,7 +34,7 @@
 
 static const char *TAG = "esp_semihost";
 
-#if VFS_SUPPORT_DIR
+#ifdef VFS_SUPPORT_DIR
 typedef struct {
     char path[256];         /*!< VFS DIR stream path */
     struct dirent e;        /*!< Last open dirent */
@@ -215,7 +215,7 @@ static int vfs_semihost_fsync(void* ctx, int fd)
     return semihosting_fsync(fd);
 }
 
-#if VFS_SUPPORT_DIR
+#ifdef VFS_SUPPORT_DIR
 static int vfs_semihost_mkdir(void* ctx, const char* path, mode_t mode)
 {
     (void) ctx;
@@ -466,7 +466,7 @@ static void vfs_semihost_seekdir(void* ctx, void* pdir, long offset)
 }
 #endif // VFS_SUPPORT_DIR
 
-#if VFS_SUPPORT_DIR
+#ifdef VFS_SUPPORT_DIR
 static const vfs_dir_ops_t s_vfs_semihost_dir = {
     .mkdir_p = &vfs_semihost_mkdir,
     .rmdir_p = &vfs_semihost_rmdir,
@@ -494,7 +494,7 @@ static const vfs_fs_ops_t s_vfs_semihost = {
     .lseek_p = &vfs_semihost_lseek,
     .fsync_p = &vfs_semihost_fsync,
     .fstat_p = &vfs_semihost_fstat,
-#if VFS_SUPPORT_DIR
+#ifdef VFS_SUPPORT_DIR
     .dir = &s_vfs_semihost_dir,
 #endif // VFS_SUPPORT_DIR
 };

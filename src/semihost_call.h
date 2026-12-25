@@ -264,7 +264,7 @@ static inline int semihosting_fsync(int fd)
     return ret;
 }
 
-#if VFS_SUPPORT_DIR
+#ifdef VFS_SUPPORT_DIR
 static inline int semihosting_mkdir(const char *host_path, mode_t mode)
 {
     int host_errno = 0;

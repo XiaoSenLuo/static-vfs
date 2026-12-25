@@ -92,7 +92,7 @@ static void trigger_select_for_event_isr(event_context_t *event, bool *task_woke
     }
 }
 
-#if VFS_SUPPORT_SELECT
+#ifdef VFS_SUPPORT_SELECT
 static vfs_err_t event_start_select(int                  nfds,
                                     fd_set              *readfds,
                                     fd_set              *writefds,
@@ -378,7 +378,7 @@ vfs_err_t vfs_eventfd_register(const vfs_eventfd_config_t *config)
         .write        = &event_write,
         .close        = &event_close,
         .read         = &event_read,
-#if VFS_SUPPORT_SELECT
+#ifdef VFS_SUPPORT_SELECT
         .start_select = &event_start_select,
         .end_select   = &event_end_select,
 #endif
