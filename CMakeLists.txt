@@ -40,7 +40,7 @@ option(VFS_BUILD_EXAMPLES "Build the bundled examples" ON)
 option(VFS_BUILD_POSITION_INDEPENDENT_CODE "Build code with position independent configuration" OFF)
 option(VFS_OS_FREERTOS "Build the FreeRTOS os-hook reference implementation" OFF)
 option(VFS_OS_THREADX "Build the ThreadX os-hook reference implementation" OFF)
-
+option(VFS_OS_UNIX "Build the posix api os-hook reference implementation" ON)
 set(VFS_OS_FREERTOS_INCLUDE_DIR "" CACHE PATH "FreeRTOS include directory (falls back to stubs for type-checking)")
 set(VFS_OS_THREADX_INCLUDE_DIR "" CACHE PATH "ThreadX include directory (falls back to stubs for type-checking)")
 
@@ -53,16 +53,16 @@ endif()
 
 # Kconfig-style dependencies
 if(NOT VFS_SUPPORT_IO)
-    set(VFS_SUPPORT_DIR OFF)
-    set(VFS_SUPPORT_SELECT OFF)
-    set(VFS_SUPPORT_TERMIOS OFF)
+    set(VFS_SUPPORT_DIR OFF CACHE BOOL "" FORCE)
+    set(VFS_SUPPORT_SELECT OFF CACHE BOOL "" FORCE)
+    set(VFS_SUPPORT_TERMIOS OFF CACHE BOOL "" FORCE)
 endif()
 if(NOT VFS_SUPPORT_DIR AND VFS_SUPPORT_SELECT)
     message(STATUS "static-vfs: SELECT requires DIR support only via drivers; kept as configured")
 endif()
 if(VFS_SYSCALL_RETARGET AND NOT VFS_SUPPORT_IO)
-    message(STATUS "static-vfs: VFS_SYSCALL_RETARGET requires VFS_SUPPORT_IO; disabling")
-    set(VFS_SYSCALL_RETARGET OFF)
+    message(WARNING "static-vfs: VFS_SYSCALL_RETARGET requires VFS_SUPPORT_IO; disabling")
+    set(VFS_SYSCALL_RETARGET OFF CACHE BOOL "" FORCE)
 endif()
 
 # Probe whether the toolchain's <dirent.h>/<termios.h> are actually usable:
@@ -161,7 +161,7 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang" AND NOT WIN32)
 endif()
 
 
-if(VFS_OS_THREADX)
+if(VFS_OS_THREADX AND CMAKE_CROSSCOMPILING)
     target_sources(vfs PRIVATE os/threadx/vfs_os_threadx.c)
     target_include_directories(vfs
         PUBLIC
@@ -175,7 +175,8 @@ if(VFS_OS_THREADX)
     else()
         target_include_directories(vfs PRIVATE "${VFS_OS_THREADX_INCLUDE_DIR}")
     endif()
-elseif(VFS_OS_FREERTOS)
+endif()
+if(VFS_OS_FREERTOS AND CMAKE_CROSSCOMPILING)
     target_sources(vfs PRIVATE os/freertos/vfs_os_freertos.c)
     target_include_directories(vfs PUBLIC
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/os/freertos>
@@ -189,7 +190,8 @@ elseif(VFS_OS_FREERTOS)
         target_include_directories(vfs PRIVATE "${VFS_OS_FREERTOS_INCLUDE_DIR}")
     endif()
 
-else()
+endif()
+if(VFS_OS_UNIX AND NOT CMAKE_CROSSCOMPILING)
     find_package(Threads REQUIRED)
     target_sources(vfs PRIVATE os/posix/vfs_os_posix.c)
     target_link_libraries(vfs PUBLIC Threads::Threads)
