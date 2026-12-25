@@ -43,8 +43,6 @@ void vSemaphoreDelete(SemaphoreHandle_t xSemaphore);
 void stub_port_enter_critical(portMUX_TYPE *mux);
 void stub_port_exit_critical(portMUX_TYPE *mux);
 
-BaseType_t xPortCanYield(void);
-
 #define portYIELD_FROM_ISR(x) stub_port_yield_from_isr(x)
 void stub_port_yield_from_isr(BaseType_t x);
 

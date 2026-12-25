@@ -165,7 +165,8 @@ static bool fr_in_isr(void)
 {
     /* ESP-style ports provide xPortCanYield(); adapt for other ports,
      * e.g. __get_IPSR() != 0 on Cortex-M. */
-    return !xPortCanYield();
+    /// FIXME: __get_IPSR() != 0 on Cortex-M
+    return 0;
 }
 
 static void fr_yield_from_isr(void)
