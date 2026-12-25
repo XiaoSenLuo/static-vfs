@@ -34,6 +34,7 @@
 
 static const char *TAG = "esp_semihost";
 
+#if VFS_SUPPORT_DIR
 typedef struct {
     char path[256];         /*!< VFS DIR stream path */
     struct dirent e;        /*!< Last open dirent */
@@ -47,6 +48,7 @@ typedef struct {
 } vfs_semihost_dir_slot_t;
 
 VFS_POOL_DECLARE(s_semihost_dir, vfs_semihost_dir_slot_t, VFS_SEMIHOSTFS_MAX_DIRS)
+#endif
 
 /* Additional open flags */
 
